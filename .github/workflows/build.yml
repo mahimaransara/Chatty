@@ -31,11 +31,16 @@ jobs:
         with:
           path: build/daemon/contrib/tarballs
           key: tarballs-${{ hashFiles('upstream.env') }}
+      - name: Test signing key (keeps test builds upgradable)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.android/debug.keystore
+          key: test-signing-key-v1
       - name: Build
         working-directory: build/jami-android
-        run: ./gradlew assembleNoPushDebug -Parchs=arm64-v8a --console=plain
+        run: ./gradlew assembleNoPushRelease -Parchs=arm64-v8a --console=plain
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: chatty-test-apk
-          path: build/jami-android/app/build/outputs/apk/noPush/debug/*.apk
+          path: build/jami-android/app/build/outputs/apk/noPush/release/*.apk
           if-no-files-found: error

@@ -5,6 +5,8 @@ Every change must match exactly once. If a Jami update moves the code, the build
 stops here instead of silently shipping without a safety setting.
 """
 import pathlib
+import re
+import shutil
 import sys
 
 APP_ID = "io.github.mahimaransara.chatty"
@@ -62,5 +64,53 @@ for start, end in (
 lines = [l for l in text.split("\n")
          if not l.startswith("val buildHuawei") and '"withHuaweiPushImplementation"' not in l]
 gradle.write_text("\n".join(lines))
+
+# --- Look: Chatty's icon, logo and colours ---
+overlay = pathlib.Path(__file__).resolve().parent.parent / "overlay"
+for source in overlay.rglob("*"):
+    if source.is_file():
+        target = root / source.relative_to(overlay)
+        if not target.exists():
+            sys.exit(f"{target}: overlay file has nothing to replace")
+        shutil.copyfile(source, target)
+
+# --- Name: "Jami" becomes "Chatty" in the text people read ---
+# Web addresses (jami.net) stay: the app still uses Jami's public network.
+JAMI = re.compile(r"(?<![./@_])Jami(?!\.net)")
+CREDIT = "Chatty is built on Jami, free software developed and supported by"
+renamed = 0
+for strings in (app / "src/main/res").glob("values*/strings*.xml"):
+    text = strings.read_text()
+    out, count = re.subn(r">([^<]*)<", lambda m: ">" + JAMI.sub("Chatty", m.group(1)) + "<", text)
+    if out != text:
+        strings.write_text(out)
+        renamed += 1
+if not renamed:
+    sys.exit("no strings were renamed")
+
+values = app / "src/main/res/values/strings.xml"
+# Credit to Jami's authors stays on the About page (GPL).
+replace(values, "Chatty is free software developed and supported by", CREDIT)
+
+repo = "https://github.com/mahimaransara/Chatty"
+for name, url in (("app_website", repo),
+                  ("app_website_contribute", f"<u>{repo}</u>"),
+                  ("submit_issue_link", f"{repo}/issues")):
+    text = values.read_text()
+    pattern = rf'(<string name="{name}" translatable="false">)(.*?)(</string>)'
+    text, count = re.subn(pattern, lambda m: m.group(1) + url + m.group(3), text)
+    if count != 1:
+        sys.exit(f"{values}: string {name} not found")
+    values.write_text(text)
+
+# No donation buttons that point at another project.
+replace(root / "jami-android/libjamiclient/src/main/kotlin/net/jami/utils/DonationUtils.kt",
+        "return System.currentTimeMillis() in startDonationTimeMillis until endDonationTimeMillis",
+        "return false")
+
+# --- Smaller, faster, non-debuggable test builds ---
+# Signed with a throwaway test key. A Play Store release needs its own private key.
+replace(gradle, "        release {\n            isMinifyEnabled = true\n",
+        '        release {\n            signingConfig = signingConfigs.getByName("debug")\n            isMinifyEnabled = true\n')
 
 print("Chatty changes applied.")

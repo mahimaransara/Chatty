@@ -32,7 +32,7 @@
 
 ## Play Store එකට කලින් අනිවාර්යයෙන් කරන්න ඕන
 
-- [ ] අපේම icon එක (දැනට තියෙන්නේ Jami icon)
+- [x] අපේම icon එක
 - [ ] App එකේ Jami නම, links, donate තැන් අයින් කිරීම
 - [ ] Release signing key (repository එකට දාන්නේ නැහැ)
 - [ ] Debug නොවන release build
