@@ -33,6 +33,12 @@ replace(app / "src/main/res/values/strings.xml",
         '<string name="app_name" translatable="false">Jami</string>',
         '<string name="app_name" translatable="false">Chatty</string>')
 
+# A short class name in a layout resolves against the application ID, which would
+# crash on the reactions screen now that the ID differs from Jami's code package.
+replace(app / "src/main/res/layout/item_reaction_visualizer.xml",
+        'app:layoutManager=".views.RtlGridLayoutManager"',
+        'app:layoutManager="cx.ring.views.RtlGridLayoutManager"')
+
 # --- Safer defaults (each can still be changed in Settings) ---
 prefs = app / "src/main/java/cx/ring/services/SharedPreferencesServiceImpl.kt"
 # Block screenshots and screen recording of the app.
